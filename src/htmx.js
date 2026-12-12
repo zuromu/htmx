@@ -607,7 +607,10 @@ var htmx = (() => {
                 }
 
                 if (ctx.status === "issuing") {
-                    if (ctx.hx.retarget) ctx.target = ctx.hx.retarget;   // HX-Retarget
+                    if (ctx.hx.retarget) { // HX-Retarget
+                        ctx.target = this.__findOrWarn(document.body, ctx.hx.retarget, "HX-Retarget");
+                        if (!ctx.target) return
+                    }
                     if (ctx.hx.reswap) ctx.swap = ctx.hx.reswap;       // HX-Reswap
                     if (ctx.hx.reselect) ctx.select = ctx.hx.reselect; // HX-Reselect
                     if (ctx.target?.isConnected === false) return; // prevent swap and side effects if target just got removed
