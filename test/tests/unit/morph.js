@@ -310,6 +310,27 @@ describe('Morph Swap Styles Tests', function() {
             assert.equal(input.value, 'new', 'Updates value when attribute changes');
         });
 
+        it('updates the changed trigger baseline when a morph swap changes an input value', async function() {
+            mockResponse('GET', '/morph', '<input id="amount" value="0" hx-get="/check" hx-trigger="keydown changed" hx-swap="none">');
+            mockResponse('GET', '/check', 'checked');
+            const div = createProcessedHTML('<div id="target"><input id="amount" value="" hx-get="/check" hx-trigger="keydown changed" hx-swap="none"></div>');
+            const input = div.querySelector('#amount');
+
+            input.value = '3';
+            input.dispatchEvent(new KeyboardEvent('keydown', {bubbles: true}));
+            await forRequest();
+            assert.equal(fetchMock.calls.length, 1, 'first change fires');
+
+            await htmx.ajax('GET', '/morph', {target: '#target', swap: 'innerMorph'});
+            assert.equal(input.value, '0', 'morph sets the input value');
+            assert.equal(fetchMock.calls.length, 2, 'morph request recorded');
+
+            input.value = '3';
+            input.dispatchEvent(new KeyboardEvent('keydown', {bubbles: true}));
+            await forRequest();
+            assert.equal(fetchMock.calls.length, 3, 'the value set by morph is the new baseline for changed');
+        });
+
         it('preserves textarea value when content unchanged', async function() {
             mockResponse('GET', '/test', '<textarea id="field" class="updated">old</textarea>');
             const div = createProcessedHTML('<div id="target"><textarea id="field">old</textarea></div>');

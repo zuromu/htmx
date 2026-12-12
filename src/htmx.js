@@ -2200,6 +2200,19 @@ var htmx = (() => {
             if (!skipChildren && (!oldNode.isEqualNode(newNode) || newNode.tagName === 'TEMPLATE' || newNode.querySelector?.('template'))) {
                 this.__morphChildren(ctx, oldNode, newNode);
             }
+            if (oldNode instanceof HTMLInputElement || oldNode instanceof HTMLTextAreaElement || oldNode instanceof HTMLSelectElement) {
+                this.__syncChangedValue(oldNode);
+            }
+        }
+
+        // A morph can change a form element's value without an event, so the
+        // changed trigger baseline has to follow it or the next event with the
+        // morphed value would be treated as unchanged.
+        __syncChangedValue(elt) {
+            for (let node = elt; node; node = node.parentElement) {
+                let values = node._htmx_state?.changedValues;
+                if (values?.has(elt)) values.set(elt, elt.value);
+            }
         }
 
         __copyAttributes(destination, source) {
