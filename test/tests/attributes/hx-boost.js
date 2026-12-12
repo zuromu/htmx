@@ -16,6 +16,21 @@ describe('hx-boost attribute', async function() {
         playground().innerHTML.should.equal('Boosted')
     })
 
+    it('boosted link sends its ping URLs', async function () {
+        mockResponse('GET', '/test', 'Boosted')
+        let pings = []
+        let sendBeacon = navigator.sendBeacon
+        Object.defineProperty(navigator, 'sendBeacon', { configurable: true, value: function (url) { pings.push(url); return true } })
+        try {
+            createProcessedHTML('<div hx-target:inherited="this" hx-swap:inherited="outerHTML" hx-boost:inherited="true"><a id="ping-link" href="/test" ping="/ping1 /ping2">Foo</a></div>')
+            find('#ping-link').click()
+            await forRequest()
+            pings.should.deep.equal(['/ping1', '/ping2'])
+        } finally {
+            Object.defineProperty(navigator, 'sendBeacon', { configurable: true, value: sendBeacon })
+        }
+    })
+
     it('handles basic form post properly', async function () {
         mockResponse('POST', '/test', 'Boosted')
         createProcessedHTML('<div hx-target:inherited="this" hx-swap:inherited="outerHTML" hx-boost:inherited="true"><form id="f1" action="/test" method="post"><button id="b1">Submit</button></form></div>')
@@ -303,5 +318,4 @@ describe('hx-boost attribute', async function() {
     //         playground().innerHTML.should.not.equal('Boosted')
     //     })
     // }
-
 })

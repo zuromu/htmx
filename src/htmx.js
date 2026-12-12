@@ -475,7 +475,10 @@ var htmx = (() => {
 
             if (this.__isModifierKeyClick(evt)) return
 
-            if (this.__shouldCancel(evt)) evt.preventDefault()
+            if (this.__shouldCancel(evt)) {
+                evt.preventDefault()
+                this.__sendPings(evt)
+            }
 
             // determine if request uses query params
             let usesQueryParams = /GET|DELETE/.test(ctx.request.method);
@@ -729,6 +732,18 @@ var htmx = (() => {
             let href = link.getAttribute('href')
             let isFragmentOnly = href && href.startsWith('#') && href.length > 1
             return !isFragmentOnly
+        }
+
+        // When htmx follows a boosted link itself, the browser never navigates and
+        // therefore never sends the link's ping URLs; send them here instead.
+        __sendPings(evt) {
+            if (evt.type !== 'click' || evt.button !== 0) return
+            let link = evt.target?.closest?.('a[ping]')
+            if (!link || !this.__isBoosted(link)) return
+            for (let url of link.getAttribute('ping').split(/\s+/)) {
+                if (!url) continue
+                try { navigator.sendBeacon?.(url) } catch {}
+            }
         }
 
         __initializeTriggers(elt, initialHandler = elt._htmx.eventHandler) {
